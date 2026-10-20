@@ -1,3 +1,6 @@
+Oct 20, 2026
+  migrated to postgres; updated dependencies
+
 Oct 5, 2026
   GORULE:0000017: IDA annotations with a WITH field are now detected before WITH is stripped (the old check was unreachable); count reported and entries logged to gorule17.log; updated dependencies
 
