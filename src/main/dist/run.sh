@@ -16,6 +16,7 @@ FTP_UPLOAD_DIR=/home/rgddata/data_release
 DATE_EXT=`date +%Y%m%d`
 FILENAME=gene_association.rgd
 PROTEIN_FILE=gene_protein_association.rgd
+GPAD_FILE=rgd.gpad
 GITHUBDIR=github/rgd-annotation-files
 
 echo "=== Archive the old file in data directory  ==="
@@ -41,14 +42,17 @@ if [ "$SERVER" == "REED" ]; then
   echo "=== Copy new file to github directory ==="
   cp data/$FILENAME $GITHUBDIR
   cp data/$PROTEIN_FILE $GITHUBDIR
+  cp data/$GPAD_FILE $GITHUBDIR
 
   cd $GITHUBDIR
   echo "=== Compress new file in github directory ==="
   gzip --force $FILENAME
   gzip --force $PROTEIN_FILE
+  gzip --force $GPAD_FILE
 
   echo "=== Checkin the file to github ==="
   git add $FILENAME.gz
+  git add $GPAD_FILE.gz
 
   echo "=== Committing the file to github ==="
   git commit -m "weekly commit for $DATE_EXT"
@@ -65,3 +69,4 @@ fi
 echo "=== Copy the file to FTP directory  ==="
 cp $FILENAME.gz $FTP_UPLOAD_DIR
 cp $PROTEIN_FILE.gz $FTP_UPLOAD_DIR
+cp $GPAD_FILE.gz $FTP_UPLOAD_DIR
