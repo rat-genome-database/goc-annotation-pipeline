@@ -1,3 +1,8 @@
+Dec 14, 2026
+  added generation of GPAD 2.0 file rgd.gpad (same RGD annotations as gene_association.rgd); updated dependencies
+  default qualifier for CC annotations to protein-containing complexes (GO:0032991 and descendants) is now part_of instead of located_in
+  GAF lines that become identical after processing now keep the earliest date (was arbitrary, depending on processing order)
+
 Oct 5, 2026
   GORULE:0000017: IDA annotations with a WITH field are now detected before WITH is stripped (the old check was unreachable); count reported and entries logged to gorule17.log; updated dependencies
 

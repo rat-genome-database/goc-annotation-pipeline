@@ -38,8 +38,10 @@ public class Manager {
     private Set<String> allowedQualifiersForCC;
 
     private List<String> catalyticTerms;
+    private Set<String> complexTerms; // protein-containing complex GO:0032991 and its descendants
     private List<String> obsoleteTerms;
     private GpiGenerator gpiGenerator;
+    private GpadGenerator gpadGenerator;
     static private Map<Integer, String> pmidMap;
 
     final String HEADER_COMMON_LINES = """
@@ -153,7 +155,7 @@ public class Manager {
 
         Collection<Annotation> annotations = loadAnnotations(speciesTypeKey);
 
-        Set<GoAnnotation> filteredList = new TreeSet<>();
+        TreeSet<GoAnnotation> filteredList = new TreeSet<>();
 
         Stream<Annotation> stream = annotations.stream();
         if( multithreaded ) {
@@ -166,9 +168,7 @@ public class Manager {
                 if(result != null) {
                     result.setTaxon("taxon:" + SpeciesType.getTaxonomicId(speciesTypeKey));
                     synchronized (filteredList) {
-                        if( !filteredList.add(result) ) {
-                            //log.warn("UNEXPECTED! duplicate annotation!");
-                        }
+                        addAnnotation(filteredList, result);
                     }
                 }
             } catch( Exception e ) {
@@ -181,6 +181,9 @@ public class Manager {
         validateOutputFileSize();
 
         printStats(annotations.size(), filteredList.size());
+
+        // GPAD file: the same RGD annotations as in the GAF file (UniProt-GOA annotations are merged in below, into the protein file only)
+        getGpadGenerator().run(filteredList, dao, log);
 
         //SO_Utils.dumpUnexpectedSoAccIds(dao);
 
@@ -216,11 +219,11 @@ public class Manager {
                     //String soName = SO_Utils.getSoName(Integer.parseInt(goAnnotation.getObjectId()), dao);
                     //goAnnotation.setObjectType(soName);
 
-                    filteredList.add(goAnnotation);
-
                     if( Utils.isStringEmpty(goAnnotation.getCreatedDate()) ) {
                         throw new Exception("EMPTY CREATED DATE: "+line);
                     }
+
+                    addAnnotation(filteredList, goAnnotation);
                 }
             }
         } else {
@@ -235,6 +238,18 @@ public class Manager {
             writeLine(bw,g);
         }
         bw.close();
+    }
+
+    // GoAnnotation equality ignores the date, so annotations that become identical after GAF processing
+    // (e.g. ISO annotations with original references replaced by GO_REF:0000121) collapse into one line;
+    // keep the earliest date (yyyyMMdd strings), so the exported date does not depend on processing order
+    void addAnnotation( TreeSet<GoAnnotation> list, GoAnnotation a ) {
+        if( !list.add(a) ) {
+            GoAnnotation kept = list.floor(a);
+            if( Utils.stringsCompareTo(a.getCreatedDate(), kept.getCreatedDate()) < 0 ) {
+                kept.setCreatedDate(a.getCreatedDate());
+            }
+        }
     }
 
     void printStats( int annotationsSize, int filteredListSize ) {
@@ -284,6 +299,10 @@ public class Manager {
         }
         if( noQualifier!=0 ) {
             log.info("annotations with no qualifiers has been supplied with default gaf 2.2 qualifiers: " + noQualifier);
+            int complexPartOf = counters.get("noQualifierComplexPartOf");
+            if( complexPartOf!=0 ) {
+                log.info("   incl. CC annotations to protein-containing complexes supplied with 'part_of': " + complexPartOf);
+            }
         }
         if( uniProtKbReplacements!=0 ) {
             log.info("annotations with source field 'UniProtKB' replaced with 'UniProt': " + uniProtKbReplacements);
@@ -330,6 +349,8 @@ public class Manager {
         //annotations.addAll(aadao.getAnnotations(1559763, "GO:0000398"));
 
         catalyticTerms = dao.getAllActiveTermDescandantAccIds("GO:0003824");
+        complexTerms = new HashSet<>(dao.getAllActiveTermDescandantAccIds("GO:0032991"));
+        complexTerms.add("GO:0032991");
         obsoleteTerms = dao.getObsoleteTermsForGO();
 
         return deconsolidateAnnotations(annotations);
@@ -735,7 +756,7 @@ public class Manager {
             } else if( a.getAspect().equals("P") ) {
                 a.setQualifier("involved_in");
             } else {
-                a.setQualifier("located_in");
+                a.setQualifier(getDefaultQualifierForCC(a.getTermAcc()));
             }
             counters.increment("noQualifier");
         }
@@ -746,7 +767,7 @@ public class Manager {
             } else if( a.getAspect().equals("P") ) {
                 a.setQualifier("NOT|involved_in");
             } else {
-                a.setQualifier("NOT|located_in");
+                a.setQualifier("NOT|" + getDefaultQualifierForCC(a.getTermAcc()));
             }
             counters.increment("noQualifier");
         }
@@ -769,6 +790,15 @@ public class Manager {
             }
         }
         return true;
+    }
+
+    // GO default relation for CC: 'part_of' for protein-containing complex (GO:0032991) and its descendants, 'located_in' otherwise
+    String getDefaultQualifierForCC( String termAcc ) {
+        if( complexTerms.contains(termAcc) ) {
+            counters.increment("noQualifierComplexPartOf");
+            return "part_of";
+        }
+        return "located_in";
     }
 
     private String mergeWithXrefSource(String references, String xrefSource, String dataSrc, String evidence, int refRgdId, Annotation a) {
@@ -1198,6 +1228,14 @@ public class Manager {
 
     public void setGpiGenerator(GpiGenerator gpiGenerator) {
         this.gpiGenerator = gpiGenerator;
+    }
+
+    public GpadGenerator getGpadGenerator() {
+        return gpadGenerator;
+    }
+
+    public void setGpadGenerator(GpadGenerator gpadGenerator) {
+        this.gpadGenerator = gpadGenerator;
     }
 }
 

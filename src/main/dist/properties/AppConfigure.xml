@@ -1,8 +1,9 @@
 <!DOCTYPE beans PUBLIC "-//SPRING//DTD BEAN//EN" "http://www.springframework.org/dtd/spring-beans.dtd">
 <beans>
     <bean id="manager" class="edu.mcw.rgd.Manager">
-        <property name="version" value="goc-annotation-pipeline  -- build Oct 5, 2026" />
+        <property name="version" value="goc-annotation-pipeline  -- build Dec 14, 2026" />
         <property name="gpiGenerator" ref="gpiGenerator"/>
+        <property name="gpadGenerator" ref="gpadGenerator"/>
         <property name="pipelineName" value="goc_annotation" />
         <property name="refRgdIdsForGoPipelines">
             <set>
@@ -63,5 +64,92 @@
 
     <bean id="gpiGenerator" class="edu.mcw.rgd.GpiGenerator">
         <property name="outputFile" value="data/rgd.gpi" />
+    </bean>
+
+    <bean id="gpadGenerator" class="edu.mcw.rgd.GpadGenerator">
+        <property name="outputFile" value="data/rgd.gpad" />
+
+        <!-- GO evidence code to ECO id: 'Default' mappings from
+             https://github.com/evidenceontology/evidenceontology/blob/master/gaf-eco-mapping.txt -->
+        <property name="ecoIds">
+            <map>
+                <entry key="EXP" value="ECO:0000269"/>
+                <entry key="HDA" value="ECO:0007005"/>
+                <entry key="HEP" value="ECO:0007007"/>
+                <entry key="HGI" value="ECO:0007003"/>
+                <entry key="HMP" value="ECO:0007001"/>
+                <entry key="HTP" value="ECO:0006056"/>
+                <entry key="IBA" value="ECO:0000318"/>
+                <entry key="IBD" value="ECO:0000319"/>
+                <entry key="IC"  value="ECO:0000305"/>
+                <entry key="IDA" value="ECO:0000314"/>
+                <entry key="IEA" value="ECO:0000501"/>
+                <entry key="IEP" value="ECO:0000270"/>
+                <entry key="IGC" value="ECO:0000317"/>
+                <entry key="IGI" value="ECO:0000316"/>
+                <entry key="IKR" value="ECO:0000320"/>
+                <entry key="IMP" value="ECO:0000315"/>
+                <entry key="IPI" value="ECO:0000353"/>
+                <entry key="IRD" value="ECO:0000321"/>
+                <entry key="ISA" value="ECO:0000247"/>
+                <entry key="ISM" value="ECO:0000255"/>
+                <entry key="ISO" value="ECO:0000266"/>
+                <entry key="ISS" value="ECO:0000250"/>
+                <entry key="NAS" value="ECO:0000303"/>
+                <entry key="ND"  value="ECO:0000307"/>
+                <entry key="RCA" value="ECO:0000245"/>
+                <entry key="TAS" value="ECO:0000304"/>
+            </map>
+        </property>
+
+        <!-- GAF qualifiers (col 4) and annotation extension relations (col 16) to relation ids;
+             qualifiers per the GPAD 2.0 spec, extension relations as in GO's GAF-to-GPAD conversion
+             (ontobio rdfgen/relations.py, verified against RO); annotations or extension parts with relations
+             missing here are reported in logs/gpad.log -->
+        <property name="relationIds">
+            <map>
+                <!-- qualifiers -->
+                <entry key="enables" value="RO:0002327"/>
+                <entry key="contributes_to" value="RO:0002326"/>
+                <entry key="involved_in" value="RO:0002331"/>
+                <entry key="acts_upstream_of" value="RO:0002263"/>
+                <entry key="acts_upstream_of_positive_effect" value="RO:0004034"/>
+                <entry key="acts_upstream_of_negative_effect" value="RO:0004035"/>
+                <entry key="acts_upstream_of_or_within" value="RO:0002264"/>
+                <entry key="acts_upstream_of_or_within_positive_effect" value="RO:0004032"/>
+                <entry key="acts_upstream_of_or_within_negative_effect" value="RO:0004033"/>
+                <entry key="located_in" value="RO:0001025"/>
+                <entry key="part_of" value="BFO:0000050"/>
+                <entry key="is_active_in" value="RO:0002432"/>
+                <entry key="colocalizes_with" value="RO:0002325"/>
+
+                <!-- annotation extension relations (part_of: see above) -->
+                <entry key="adjacent_to" value="RO:0002220"/>
+                <entry key="causally_upstream_of" value="RO:0002411"/>
+                <entry key="coincident_with" value="RO:0002008"/>
+                <entry key="directly_positively_regulates" value="RO:0002629"/>
+                <entry key="existence_overlaps" value="RO:0002490"/>
+                <entry key="exists_during" value="GOREL:0000032"/>
+                <entry key="happens_during" value="RO:0002092"/>
+                <entry key="has_end_location" value="RO:0002232"/>
+                <entry key="has_input" value="RO:0002233"/>
+                <entry key="has_output" value="RO:0002234"/>
+                <entry key="has_participant" value="RO:0000057"/>
+                <entry key="has_start_location" value="RO:0002231"/>
+                <entry key="has_target_end_location" value="RO:0002339"/>
+                <entry key="has_target_start_location" value="RO:0002338"/>
+                <entry key="negatively_regulates" value="RO:0002212"/>
+                <entry key="occurs_in" value="BFO:0000066"/>
+                <entry key="positively_regulates" value="RO:0002213"/>
+                <entry key="produced_by" value="RO:0003001"/>
+                <entry key="regulates" value="RO:0002211"/>
+                <entry key="regulates_transport_of" value="RO:0002011"/>
+                <entry key="results_in_determination_of" value="RO:0002349"/>
+                <entry key="results_in_development_of" value="RO:0002296"/>
+                <entry key="results_in_division_of" value="GOREL:0001019"/>
+                <entry key="results_in_morphogenesis_of" value="RO:0002298"/>
+                <entry key="results_in_movement_of" value="RO:0002565"/>
+            </map>
+        </property>
     </bean>
 </beans>
